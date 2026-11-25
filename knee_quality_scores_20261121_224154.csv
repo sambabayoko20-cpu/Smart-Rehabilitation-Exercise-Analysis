@@ -1,0 +1,6 @@
+time_seconds,leg,repetition,max_angle,duration_seconds,tracking_ratio,amplitude_score,duration_score,tracking_score,total_score
+242.953,LEFT,1,167.52,2.906,0.723,50,30,14.45,94.45
+247.656,LEFT,2,170.78,2.453,0.693,50,30,13.86,93.86
+252.063,LEFT,3,170.85,2.594,0.694,50,30,13.88,93.88
+256.516,LEFT,4,168.63,2.578,0.698,50,30,13.96,93.96
+260.594,LEFT,5,166.68,2.672,0.711,50,30,14.22,94.22
