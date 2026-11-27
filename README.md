@@ -1,51 +1,80 @@
 Smart Rehabilitation Exercise Analysis System
 
 Project Overview
-This graduation project aims to develop a computer vision-based system for analyzing rehabilitation exercises in real time using a standard webcam.
+This graduation project develops a computer vision-based system for monitoring and evaluating rehabilitation exercises using a standard webcam.
 
 Technologies
-- Python 3.12
-- OpenCV
-- MediaPipe Pose Landmarker
-- CSV data logging
-Current Features
-- Real-time human pose detection
-- Joint angle calculation
-- Seated knee extension analysis
-- Automatic repetition counting
-- Exercise quality scoring
-- Session summaries and diagnostic data export
-- Left and right leg selection
+Python 3.12, OpenCV, MediaPipe Pose Landmarker, NumPy, SoundDevice and CSV data logging.
 
-Quality Scoring System
-The experimental score is calculated out of 100 points:
+Current Implementation (V3)
+- Real-time pose estimation
+- Joint angle calculation
+- Moving average smoothing (5 frames)
+- Seated Knee Extension analysis
+- Left and right leg selection
+- Automatic repetition counting
+- Incomplete extension detection
+- Real-time exercise feedback
+- Frame-based tracking quality assessment
+- Improved interface visibility
+- CSV diagnostic, quality score and session summary logging
+
+Exercise Thresholds
+- Knee flexion: ≤ 115°
+- Knee extension: ≥ 165°
+- Target repetition duration: 2–5 seconds
+
+Quality Score
+- Amplitude Score: 50 points
+- Duration Score: 30 points
+- Tracking Score: 20 points
+- Total: 100 points
+V3 calculates the tracking ratio using valid frames divided by total frames during each repetition.
 
 Installation
-pip install mediapipe opencv-python sounddevice
+pip install mediapipe opencv-python numpy sounddevice
+
+Ensure that pose_landmarker_lite.task is available in the project directory.
 
 Running the Application
-python knee_extension_demo_v2.py
+python knee_extension_demo_v3.py
 
-Experimental Results
-Detected repetitions
-5/5
+Controls
+- L: Select left leg
+- R: Select right leg
+- C: Reset counter
+- Q: End session
 
-Average quality score
-94.07/100
-Sample diagnostic, quality score and session summary CSV files are included.
+Experimental Results — November 27, 2026
+Metric	Left Leg	Right Leg
+Completed repetitions	5	5
+Mean maximum angle	167.19°	174.47°
+Mean duration	3.18 s	2.76 s
+Tracking ratio (completed repetitions)	100%	100%
+Mean quality score	100/100	100/100
 
-Current Limitations
-- Camera positioning and lighting affect tracking performance.
-- Joint angles are estimated using 2D projections.
-- Tracking scores may be affected by processing frame rate.
-- The scoring system has not been clinically validated.
 
-Future Development
-- Standing arm raise analysis
-- Bodyweight squat analysis
-- Improved tracking and scoring reliability
-- Extended testing and validation
+The reference session also included one incomplete extension and three aborted attempts.
+
+Limitations
+- Tracking performance depends on camera position, lighting and landmark visibility.
+- Angle smoothing introduces a small detection delay.
+- Results are based on preliminary single-user testing.
+- The quality score is not clinically validated.
+- A score of 100 does not imply perfect pose estimation or medical accuracy.
+
+Future Work
+- Bodyweight Squat implementation
+- Standing Arm Raise implementation
+- Additional users and testing conditions
+- Improved tracking robustness
+- Further performance evaluation
+
+Version History
+V2: Knee extension analysis, repetition counting, quality scoring and session logging.
+
+V3: Frame-based tracking ratio and improved interface readability.
 
 Author
 Lapegue Samba BAYOKO
-Graduation Project – 2026
+Student ID: 210201907
