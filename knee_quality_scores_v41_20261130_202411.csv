@@ -1,0 +1,5 @@
+time_seconds,leg,repetition,max_angle,duration_seconds,tracking_ratio,amplitude_score,duration_score,tracking_score,total_score,total_frames,valid_frames,score_version
+22.484,RIGHT,1,169.03,2.125,1.0,38.06,22.5,20.0,80.56,14,14,V4.0
+26.703,RIGHT,2,169.18,2.344,1.0,38.37,26.88,20.0,85.25,14,14,V4.0
+30.094,RIGHT,3,171.53,1.86,1.0,43.06,17.2,20.0,80.26,12,12,V4.0
+34.062,RIGHT,4,168.71,2.359,1.0,37.43,27.18,20.0,84.61,14,14,V4.0
