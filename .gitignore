@@ -25,3 +25,14 @@ Screenshots/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Additional local experimental files
+*.zip
+*.pdf
+*.pptx
+/FullResolutionBenchmarks/
+/python
+
+# Additional MediaPipe models
+pose_landmarker_full.task
+pose_landmarker_heavy.task
