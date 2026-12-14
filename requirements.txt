@@ -1,0 +1,12 @@
+# Smart Rehabilitation Exercise Analysis - V46
+# Development environment: Python 3.12.10
+
+# Core application dependencies
+mediapipe==1.2.0
+opencv-contrib-python==5.0.0.93
+numpy==2.4.3
+
+# Research and experimental validation
+matplotlib==3.11.2
+pandas==3.0.1
+pillow==12.1.1

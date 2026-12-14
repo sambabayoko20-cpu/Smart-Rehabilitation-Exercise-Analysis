@@ -1,207 +1,141 @@
+# Smart Rehabilitation Exercise Analysis System — V46
 
-# Smart Rehabilitation Exercise Analysis System
+**Graduation project | Final academic prototype | December 2026**
 
-## 1. Project Overview
+## Project overview
 
-This graduation project develops a computer vision-based system for monitoring and evaluating rehabilitation exercises using a standard webcam.
+A webcam-based computer vision system for monitoring seated knee extension exercises. It combines MediaPipe pose estimation, projected 2D knee angles, temporal repetition detection, experimental quality scoring and a desktop interface. The objective is to provide quantitative exercise feedback and document the trade-offs between tracking reliability, angle estimation and computational cost on modest hardware.
 
-The system uses human pose estimation, joint angle calculation, temporal state machines and quantitative exercise assessment.
+This is a research prototype, not a clinically validated medical device.
 
-The current implemented exercise is Seated Knee Extension.
+## Features and architecture
 
-**Current prototype: V4.5-D**
+- Left/right leg selection, live pose and angle feedback, repetition counting and detection of incomplete or interrupted attempts.
+- Tkinter interface with Session setup, Live exercise and History & results tabs.
+- Calibrated V5 scoring with legacy V4 comparison.
+- Adaptive tracking-gap handling and diagnostic landmark plausibility monitoring.
+- Asynchronous CSV logging, optional video recording and repetition/failure screenshots.
+- Session summaries, historical results and processing latency profiling.
 
-**Development status: V4.5-E preliminary investigation**
+```text
+Webcam -> preprocessing -> MediaPipe Pose Landmarker
+       -> landmark validation -> 2D knee angle
+       -> temporal state machine -> repetition and quality assessment
+       -> live GUI / asynchronous logging and recording / session history
+```
 
-Last updated: December 8, 2026.
-
-## 2. Technologies
-
-Tested development environment:
-
-| Technology | Version |
+| Module | Responsibility |
 |---|---|
-| Python | 3.12.10 |
-| MediaPipe | 1.2.0 |
-| OpenCV | 5.0.0.93 |
-| NumPy | 2.4.3 |
-| Matplotlib | 3.11.2 |
-| Operating system | Windows |
+| `smart_rehab_v46.py` | Desktop GUI and session control |
+| `knee_engine_v46.py` | Pose inference, tracking, state machine and session processing |
+| `async_csv_logger.py` | Background CSV writing |
+| `video_recording_v45h.py` | Recording infrastructure |
+| `quality_score_v5_calibrated.py` | Calibrated experimental scoring |
+| `quality_score_v4.py` | Historical scoring reference |
 
-Additional technologies include SoundDevice, CSV logging, multithreading and asynchronous queues.
+The V46 engine is derived from V4.5-H; historical output filenames may retain the V45H identifier.
 
-## 3. System Architecture
+## Installation
 
-The processing pipeline consists of:
-
-1. Webcam frame acquisition.
-2. Image preprocessing.
-3. MediaPipe pose estimation.
-4. Landmark visibility and coordinate validation.
-5. Joint angle calculation.
-6. Optional angle smoothing.
-7. Landmark plausibility monitoring.
-8. Temporal state machine.
-9. Repetition counting and quality assessment.
-10. Real-time visual feedback.
-11. Asynchronous data and media recording.
-12. Session summary and performance profiling.
-
-## 4. Current Features
-
-- Real-time human pose estimation.
-- Seated Knee Extension analysis.
-- Left and right leg selection.
-- Automatic repetition counting.
-- Incomplete and aborted attempt detection.
-- Graded exercise quality scoring.
-- Selectable pose estimation models.
-- Selectable inference resolutions.
-- Configurable smoothing windows.
-- Adaptive tracking gap management.
-- Temporal transition confirmation.
-- All-phase pose diagnostics.
-- Landmark plausibility monitoring.
-- Asynchronous CSV logging.
-- Asynchronous video recording.
-- Automatic repetition and failure screenshots.
-- Processing latency profiling.
-- Experimental camera setup metadata.
-- Automatic session summaries.
-
-## 5. Installation
-
-Python 3.12 is recommended.
-
-Install the required packages:
+Tested development environment: Windows, Python 3.12.10, Intel Celeron N3060, approximately 8 GB RAM, integrated Intel graphics. MediaPipe 1.2.0, OpenCV 5.0.0.93 and NumPy 2.4.3 were used locally.
 
 ```bash
-python -m pip install mediapipe numpy matplotlib sounddevice
+python -m pip install -r requirements.txt
 ```
 
-MediaPipe installs OpenCV Contrib as a dependency in the tested environment.
+Tkinter is included in standard Windows Python installations. The requirements file also includes research dependencies. The local environment passed `python -m pip check`; installation in a clean environment has not yet been verified. Avoid installing multiple OpenCV distributions together.
 
-Avoid installing multiple OpenCV distributions in a new environment unless required.
+Download the Full Pose Landmarker model from the [official MediaPipe documentation](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) and place it in the project root as `pose_landmarker_full.task`. The Full and Heavy models are excluded from version control. The Lite model is retained for historical experiments; the final GUI uses Full.
 
-The development environment has been tested locally. Clean-environment installation reproducibility remains to be verified.
-
-### MediaPipe Models
-
-The system supports:
-
-- pose_landmarker_lite.task
-- pose_landmarker_full.task
-- pose_landmarker_heavy.task
-
-Download the required models from the official MediaPipe Pose Landmarker documentation:
-
-https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker
-
-Place the model files in the project root directory.
-
-The Full and Heavy models are excluded from version control.
-
-## 6. Running the Application
-
-Run the current experimental prototype:
+## Running the application
 
 ```bash
-python knee_extension_profile_v45d.py
+python smart_rehab_v46.py
 ```
 
-The program provides configuration options for the pose model, inference resolution, smoothing window, exercise leg, camera setup and recording preferences.
+1. Configure the exercise leg and recording preferences in Session setup.
+2. Start the session and position the camera so the hip, knee and ankle remain visible.
+3. Use **Arm session [S]** while seated in the flexed position.
+4. Wait for the warmup to finish and the MEASURING phase to begin.
+5. Perform the exercise; use **Stop & save [Q]** to end early if needed.
+6. Review the saved results in History & results; use Refresh history to reload summaries.
 
-### Current Experimental Configuration
+### Reference configuration
 
 | Parameter | Value |
 |---|---|
 | Pose model | Full |
-| Camera resolution | 640 x 480 |
+| Observed camera resolution | 640 x 480 |
 | Inference resolution | 320 x 240 |
-| Angle representation | 2D |
+| Angle representation | Projected 2D |
 | Smoothing window | 1 observation |
-| Flexion threshold | 115 degrees |
-| Extension start threshold | 125 degrees |
-| Extension threshold | 165 degrees |
+| Flexion / extension start / extension thresholds | 115 / 125 / 165 degrees |
 | Landmark visibility threshold | 0.5 |
-| Transition confirmation | 2 consecutive valid observations |
-| Warmup duration | 10 seconds |
-| Measurement duration | 60 seconds |
+| Warmup / measurement | 10 / 60 seconds |
 
-This configuration is an experimental candidate and has not been definitively validated.
+These are experimental settings, not prescribed rehabilitation targets.
 
-### Controls
+## Repetition detection
 
-- S: Arm the measurement session.
-- L: Select the left leg.
-- R: Select the right leg.
-- C: Reset the repetition counter.
-- Q: End the session.
+The angle is calculated from hip, knee and ankle landmarks. The main states are WAITING_FOR_FLEXION, FLEXED, EXTENDING and EXTENDED. A completed repetition requires flexion, extension and return to flexion. Temporal confirmation and adaptive tracking-gap management reduce some false transitions, but may also miss genuine movements. Plausibility monitoring remains diagnostic rather than a hard rejection filter.
 
-### Session Phases
+## Quality assessment
 
-- SETUP: Camera positioning and tracking preparation.
-- WARMUP: Initial stabilization.
-- MEASURING: Exercise counting and evaluation.
-- FINISHED: Measurement completed.
+V5.0-calibrated reports GES (overall exercise score), MQS (movement quality score) and a legacy V4 score for comparison. Amplitude, duration and tracking information contribute to the assessment; MQS separates movement quality from tracking reliability. Only completed repetitions are scored. Session tracking validity and completion rate are reported separately.
 
-Exercise repetitions should begin only when the MEASURING phase starts.
+The calibrated configuration uses an angle lower reference of 150 degrees and target of 175 degrees, duration lower reference of 0.5 s, ideal interval of 2.25–4 s and upper reference of 7 s. These are heuristic calibration parameters, not clinical norms. See the scoring module for implementation details. A high score does not establish correct posture or anatomical accuracy.
 
-## 7. Repetition Detection
+## Final experimental evaluation
 
-The knee angle is calculated using the hip, knee and ankle landmarks.
+### Offline model and resolution comparison (V45I)
 
-The state machine includes:
+Three recorded sessions with ten reported physical repetitions each were replayed with two models and three inference resolutions (18 configurations, 6,600 inferences over 1,100 source observations).
 
-- WAITING_FOR_FLEXION
-- FLEXED
-- EXTENDING
-- EXTENDED
+| Model | Resolution | A | B | C | Total detected / reference |
+|---|---|---:|---:|---:|---:|
+| Lite | 320 x 240 | 2 | 0 | 0 | 2/30 |
+| Lite | 480 x 360 | 1 | 0 | 0 | 1/30 |
+| Lite | 640 x 480 | 2 | 0 | 0 | 2/30 |
+| Full | 320 x 240 | 10 | 10 | 9 | 29/30 |
+| Full | 480 x 360 | 9 | 10 | 8 | 27/30 |
+| Full | 640 x 480 | 9 | 10 | 8 | 27/30 |
 
-A completed repetition requires an initial flexion, a confirmed extension and a confirmed return to flexion.
+Full at 320 x 240 was selected for its observed counting performance, not because it was the fastest configuration. The 29/30 ratio (96.67%) is a count comparison, not independently matched repetition recall.
 
-Incomplete extensions, tracking interruptions and unfinished attempts are recorded separately.
+### Manual 2D angle agreement (V45J)
 
-V4.5-B introduced temporal confirmation to reduce false transitions caused by unstable pose estimation.
+Sixty images (20 from each of the three recordings) were manually annotated at the hip, knee and ankle and compared with Full 320 x 240 estimates.
 
-## 8. Quality Score
-
-The current scoring algorithm is V4.0.
-
-| Component | Maximum score |
+| Metric | Result |
 |---|---:|
-| Amplitude | 50 |
-| Duration | 30 |
-| Tracking | 20 |
-| Total | 100 |
+| Mean absolute error | 6.74 degrees |
+| Root mean squared error | 8.88 degrees |
+| Mean signed error (model minus manual) | -3.70 degrees |
+| Maximum absolute error | 26.42 degrees |
 
-### Amplitude Score
+The reference is a single-annotator projected 2D angle, not independent anatomical 3D ground truth. The observations are clustered within three recordings; no clinical generalization is justified.
 
-For completed repetitions:
+### Live robustness and GUI evaluation
 
-- 165 degrees: 30 points.
-- Between 165 and 175 degrees: progressive increase.
-- 175 degrees or above: 50 points.
+| Session | Reported physical repetitions | Completed by system | Incomplete attempts | Tracking validity | Processing FPS |
+|---|---:|---:|---:|---:|---:|
+| Full reference | 10 | 10 | 0 | 100% | 4.187 |
+| Robustness first trial | 10 | 0 | 11 | 100% | 3.949 |
+| Robustness repeat | 10 | 10 | 0 | 100% | 4.015 |
+| Tracking interruption | 10 | 8 | 2 | 73.65% | 4.601 |
+| Mixed complete/shallow | 5 complete + 5 shallow | 5 | 5 | 100% | 3.919 |
+| V46 GUI initial trial | 10 | 10 | 0 | 100% | 3.887 |
+| V46 GUI tracking-loss trial | 11 | 10 | 2 | 79.85% | 4.372 |
 
-### Duration Score
+Counts are based on participant reports and available recordings, not independently matched clinical labels. Incomplete attempts are system events and may include false detections. The first robustness trial is retained to document failure rather than selectively reporting successful sessions. The latest GUI trial had 10 scored repetitions, mean GES 94.93 and MQS 90.79; CSV accepted/written counts matched. Tracking validity is not angle accuracy.
 
-- 1 second or less: 0 points.
-- Between 1 and 2.5 seconds: progressive increase.
-- Between 2.5 and 4 seconds: 30 points.
-- Between 4 and 6 seconds: progressive decrease.
-- 6 seconds or more: 0 points.
+The V45K asynchronous processing experiment produced 7 completed repetitions out of 10 reported and 3.694 FPS, versus 10/10 and 4.187 FPS in the Full reference session. Because these were different live sessions, this is not a controlled causal comparison. The V45H-derived engine was retained. The 10 FPS target remains unmet.
 
-### Tracking Score
+## Historical experimental evidence
 
-Tracking Score = 20 x (Valid Frames / Total Frames)
+The following sections summarize earlier development stages and are not claims about the final GUI.
 
-Only completed repetitions receive quality scores.
-
-The scoring parameters are provisional and are not clinically validated.
-
-A score of 100 does not guarantee anatomical accuracy, correct posture or reliable tracking throughout the entire session.
-
-## 9. Performance Profiling
+## Performance Profiling
 
 V4.2 introduced detailed processing latency measurements.
 
@@ -223,7 +157,7 @@ Mean, 95th percentile and maximum latency are reported.
 
 MediaPipe inference remains the primary processing bottleneck.
 
-## 10. Pose Model Evaluation
+## Pose Model Evaluation
 
 Lite, Full and Heavy models were compared using the same recorded input and manually annotated 2D reference angles.
 
@@ -237,7 +171,7 @@ Lite, Full and Heavy models were compared using the same recorded input and manu
 
 The Heavy model achieved the lowest angle error but introduced substantial processing latency.
 
-The Full model was selected as the current experimental compromise between angle estimation and computational cost.
+The Full model was selected as the experimental compromise at that stage between angle estimation and computational cost.
 
 ### Full Model Resolution Comparison
 
@@ -248,13 +182,13 @@ The Full model was selected as the current experimental compromise between angle
 
 The 480 x 360 configuration produced no valid angle observations in the corresponding Full model benchmark.
 
-The cause remains under investigation.
+This was specific to that earlier benchmark; later replay tests produced valid observations at this resolution.
 
 The 320 x 240 configuration was selected for further experimentation based on its observed angle error and repetition counting results.
 
 The manual reference represents projected 2D angles rather than independent anatomical 3D measurements.
 
-## 11. Tracking Robustness
+## Tracking Robustness
 
 ### V4.4 - Adaptive Tracking Gap
 
@@ -306,7 +240,7 @@ Plausibility warnings are diagnostic only.
 
 They do not currently reject observations or modify quality scores.
 
-## 12. Asynchronous CSV Logging
+## Asynchronous CSV Logging
 
 V4.5-D introduces a dedicated background CSV writer.
 
@@ -325,7 +259,7 @@ No row-count mismatches were reported in the completed physical integration sess
 
 Successful closing and matching row counts do not guarantee protection against power failure or operating system storage failures.
 
-## 13. Physical Integration Results
+## Physical Integration Results
 
 Four physical integration sessions were conducted on December 7, 2026.
 
@@ -355,62 +289,8 @@ Physical repetition references are based on participant counts and available vid
 
 These results are preliminary single-user development results, not independent clinical validation.
 
-## 14. Current Investigation - V4.5-E
 
-Four missed repetitions were identified:
-
-| Failure | Identified algorithmic condition |
-|---|---|
-| F01 | Measured extension threshold not reached |
-| F02 | Insufficient consecutive extension observations |
-| F03 | Non-consecutive extension confirmations |
-| F04 | Flexion confirmation delayed after tracking recovery |
-
-Preliminary offline investigations compare:
-
-- Two consecutive observations.
-- Single-observation confirmation.
-- Two qualifying observations among three.
-
-Additional strategies involving hysteresis and adaptive confirmation remain under investigation.
-
-No V4.5-E correction has been integrated into the main application.
-
-## 15. Automated Tests
-
-Run the logger tests:
-
-```bash
-python -m unittest -v test_async_csv_logger
-python -m unittest -v test_async_csv_logger_extended
-```
-
-Run the integration-related tests:
-
-```bash
-python -m unittest -v test_session_shutdown_v45d
-python -m unittest -v test_integration_errors_v45d
-```
-
-The tests cover asynchronous writing, queue saturation, row integrity, shutdown behavior and simulated logging failures.
-
-### Benchmark Scripts
-
-- benchmark_inference_resolution.py
-- benchmark_pose_models.py
-- benchmark_full_resolution.py
-- benchmark_state_machine_v45b.py
-- benchmark_landmark_plausibility.py
-- benchmark_plausibility_v45c.py
-- benchmark_async_csv_logger.py
-- benchmark_logging_realistic.py
-- benchmark_integration_v45d.py
-
-Some benchmarks require local experimental recordings, annotations or CSV files that are not included in the public repository.
-
-Full external benchmark reproducibility remains incomplete.
-
-## 16. Previous Experimental Results
+## Previous Experimental Results
 
 ### V3 - November 27, 2026
 
@@ -437,66 +317,36 @@ The reference session also included one incomplete extension and three aborted a
 
 These preliminary experiments motivated further performance profiling, angle validation and tracking robustness improvements.
 
-## 17. Current Limitations
 
-- The 10 FPS processing target has not been achieved.
-- Landmark visibility does not guarantee anatomical accuracy.
-- Camera position, lighting and occlusion affect pose estimation.
-- Low observation frequency can cause missed transitions.
-- Temporal confirmation may reject genuine repetitions.
-- Recovery after tracking loss can delay repetition detection.
-- Trunk compensation is not currently evaluated.
-- Quality scoring requires exercise-specific calibration.
-- Session reliability must be distinguished from repetition quality.
-- Current experiments involve a single participant.
-- Independent validation remains incomplete.
-- The system is not a clinically validated medical device.
+## Automated tests and reproducibility
 
-## 18. Privacy
+```bash
+python -m unittest -v test_async_csv_logger test_async_csv_logger_extended
+python test_quality_score_v5_calibrated.py
+```
 
-Personal recordings, screenshots and local experimental datasets are excluded from new commits by default.
+Historical tests and benchmarks cover logging, shutdown, transition confirmation, model comparison, scoring and recovery. Some require private recordings, annotations and CSV datasets. Archived modules may need to be restored to their original paths for historical scripts. Full external reproducibility and a final post-archive test run remain to be verified.
 
-Selected historical experimental CSV files may remain in the repository.
+## Project organization
 
-The .gitignore file does not remove files that were previously tracked.
+The six application modules, requirements and README are maintained at the project root. Historical Python prototypes are stored locally under `Archive/LegacyVersions/`. Research scripts and experimental folders retain their original locations where possible to preserve relative paths. Private recordings and session outputs are not required to launch the GUI.
 
-The repository is intended primarily to document source code, experimental methodology and technical results.
+## Limitations and future work
 
-## 19. Version History
+- Low processing frequency can miss brief extensions; MediaPipe inference remains the primary bottleneck.
+- Occlusion, camera positioning, lighting and landmark confusion can affect angles and repetition counts.
+- High landmark visibility does not guarantee correct anatomical localization.
+- Trunk compensation and other exercises are not currently evaluated.
+- Scoring thresholds require independent exercise-specific and clinical validation.
+- Current evidence is limited to small, predominantly single-participant development experiments.
+- Future work includes higher-throughput inference, more robust tracking, independent multi-participant validation, postural compensation analysis and additional exercises such as squats and standing arm raises.
 
-| Version | Main contribution |
-|---|---|
-| V1 | Webcam and pose estimation prototype |
-| V2 | Knee extension and repetition counting |
-| V3 | Frame-based tracking score |
-| V4.1 | Graded scoring and asynchronous recording |
-| V4.2 | Detailed performance profiling |
-| V4.3 | Inference configuration and optimization |
-| V4.4 | Adaptive tracking gap management |
-| V4.5-A | All-phase pose diagnostics |
-| V4.5-B | Temporal transition confirmation |
-| V4.5-C | Landmark plausibility monitoring |
-| V4.5-D | Asynchronous CSV logging |
-| V4.5-E | Tracking robustness investigation - ongoing |
-| V4.6 | Quality score calibration - planned |
+## Privacy and medical disclaimer
 
-## 20. Future Work
+Personal images, recordings and experimental CSV data are excluded from new commits by default. Previously tracked files have been staged for removal from the current branch; historical commits may still contain them. Private datasets are not distributed with the application.
 
-- Complete the transition confirmation benchmark.
-- Improve recovery after tracking interruption.
-- Evaluate angle stabilization methods.
-- Investigate postural compensation.
-- Perform offline regression testing.
-- Conduct new physical validation sessions.
-- Calibrate and freeze the knee extension quality score.
-- Perform independent validation.
-- Improve processing performance.
-- Implement Bodyweight Squat analysis.
-- Implement Standing Arm Raise analysis.
-- Evaluate additional participants and camera conditions.
+This software is for academic research and demonstration. It does not diagnose conditions, prescribe exercises or replace a qualified rehabilitation professional.
 
 ## Author
 
 Lapegue Samba BAYOKO
-
-Student ID - 210201907

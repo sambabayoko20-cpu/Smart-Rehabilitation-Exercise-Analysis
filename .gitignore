@@ -36,3 +36,20 @@ Thumbs.db
 # Additional MediaPipe models
 pose_landmarker_full.task
 pose_landmarker_heavy.task
+
+# Additional private recordings and images
+RawVideos/
+*.webp
+*.bmp
+*.gif
+*.mov
+*.mkv
+
+# Private manual validation material
+/V45J/
+/ManualValidation/
+/Annotations/
+/LandmarkAudit/
+
+# Accidental command output
+/findstr
