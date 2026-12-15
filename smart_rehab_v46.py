@@ -57,6 +57,7 @@ class App:
         cols=('date','leg','reps','ges','mqs','tracking','end'); self.tree=ttk.Treeview(table,columns=cols,show='headings',height=15)
         for c in cols: self.tree.heading(c,text=c.upper()); self.tree.column(c,width=155 if c=='date' else 90,minwidth=55,anchor='center')
         scroll=ttk.Scrollbar(table,orient='vertical',command=self.tree.yview); self.tree.configure(yscrollcommand=scroll.set); scroll.pack(side='right',fill='y'); self.tree.pack(side='left',fill='both',expand=True)
+        ttk.Button(self.history,text='Open session report',style='Primary.TButton',command=self.report).pack(pady=4)
         self.detail=tk.StringVar(); ttk.Label(self.history,textvariable=self.detail,wraplength=900).pack(pady=5)
         self.tree.bind('<<TreeviewSelect>>',self.details); self.rows={}; self.refresh(); root.protocol('WM_DELETE_WINDOW',self.close); root.after(40,self.poll)
     def refresh(self):
@@ -73,6 +74,79 @@ class App:
         sel=self.tree.selection()
         if sel:
             p,r=self.rows[sel[0]]; self.detail.set(f'{p.name} | Attempts: {r.get("detected_attempts")} | CSV integrity: {r.get("csv_logging_ok")} | Video: {r.get("video_status")}')
+    def report(self):
+        sel=self.tree.selection()
+        if not sel:
+            messagebox.showinfo('Session report','Select a session first.'); return
+        p,r=self.rows[sel[0]]
+        stamp=p.stem[-15:]
+        def read_rows(prefix):
+            try:
+                with (ROOT / (prefix+stamp+'.csv')).open(newline='',encoding='utf-8-sig') as f:
+                    return list(csv.DictReader(f)), ''
+            except (OSError,csv.Error,UnicodeError) as e:
+                return [], str(e)
+        angles,ae=read_rows('knee_diagnostic_profile_v45h_')
+        reps,re=read_rows('knee_quality_scores_profile_v45h_')
+        win=tk.Toplevel(self.root); win.title('Session report | '+stamp)
+        win.geometry(f'{min(940,win.winfo_screenwidth()-40)}x{min(680,win.winfo_screenheight()-100)}')
+        outer=ttk.Frame(win,padding=10); outer.pack(fill='both',expand=True)
+        ttk.Label(outer,text='KNEE EXTENSION | '+stamp,style='Metric.TLabel').pack(anchor='w')
+        def val(k): return r.get(k) or 'N/A'
+        stats=[('Attempts','detected_attempts'),('Completed','completed_repetitions_all_resets'),('Incomplete','incomplete_attempts'),('Aborted','aborted_attempts'),('Unfinished','unfinished_attempts'),('Completion (%)','session_completion_rate_percent'),('Average GES','average_quality_score'),('Average MQS','average_mqs'),('Tracking (%)','session_tracking_validity_percent'),('Scored','scored_repetitions'),('Unscored','completed_unscored'),('FPS','processing_fps')]
+        metrics=ttk.Frame(outer); metrics.pack(fill='x',pady=5)
+        for i,(label,key) in enumerate(stats):
+            ttk.Label(metrics,text=label+': '+val(key)).grid(row=i//3,column=i%3,sticky='w',padx=5,pady=2)
+            metrics.columnconfigure(i%3,weight=1)
+        tabs=ttk.Notebook(outer); tabs.pack(fill='both',expand=True)
+        graph=ttk.Frame(tabs,padding=6); detail=ttk.Frame(tabs,padding=6)
+        tabs.add(graph,text='Angle over time'); tabs.add(detail,text='Scored repetitions')
+        ttk.Label(graph,text='Measured angle (degrees) | dashed: extension threshold 165 degrees').pack(anchor='w')
+        canvas=tk.Canvas(graph,bg='white',highlightthickness=0); canvas.pack(fill='both',expand=True)
+        def number(v):
+            try:
+                n=float(v); return n if math.isfinite(n) else None
+            except (TypeError,ValueError): return None
+        points=[]
+        for row in angles:
+            t=number(row.get('time_seconds')); a=number(row.get('smoothed_angle'))
+            if t is None or t<0: continue
+            if row.get('landmarks_visible','').lower() not in ('true','1') or a is None or not 0<=a<=180: a=None
+            points.append((t,a))
+        points.sort(key=lambda x:x[0])
+        def draw(event=None):
+            canvas.delete('all'); w=canvas.winfo_width(); h=canvas.winfo_height()
+            if w<100 or h<100: return
+            if not any(a is not None for t,a in points):
+                canvas.create_text(w/2,h/2,text='No valid angle data available',fill='#18334b'); return
+            left,right,top,bottom=48,w-18,18,h-35
+            end=max(1,max(t for t,a in points),number(r.get('measurement_duration_seconds')) or 0)
+            x=lambda t:left+t/end*(right-left)
+            y=lambda a:bottom-a/180*(bottom-top)
+            for a in (0,45,90,135,165,180):
+                canvas.create_line(left,y(a),right,y(a),fill='#d97706' if a==165 else '#dce7ef',dash=(4,3) if a==165 else ())
+                canvas.create_text(left-6,y(a),text=str(a),anchor='e',fill='#18334b')
+            for i in range(7):
+                t=end*i/6; canvas.create_text(x(t),bottom+15,text=f'{t:.1f}',fill='#18334b')
+            canvas.create_text((left+right)/2,h-6,text='Measurement time (s)',fill='#18334b')
+            prev=None
+            for t,a in points:
+                if a is None: prev=None; continue
+                if prev is not None and t-prev[0]<=1.5: canvas.create_line(x(prev[0]),y(prev[1]),x(t),y(a),fill='#087e83',width=2)
+                canvas.create_oval(x(t)-1,y(a)-1,x(t)+1,y(a)+1,fill='#087e83',outline='')
+                prev=(t,a)
+        canvas.bind('<Configure>',draw)
+        ttk.Label(graph,text='Missing/invalid observations are not interpolated. '+('CSV unavailable: '+ae if ae else ''),wraplength=750).pack(anchor='w')
+        cols=('Rep','End (s)','Peak (deg)','Duration (s)','GES','MQS','Tracking (%)')
+        keys=('repetition','time_seconds','max_angle','duration_seconds','total_score','movement_quality_score','tracking_validity_percent')
+        table=ttk.Frame(detail); table.pack(fill='both',expand=True)
+        tree=ttk.Treeview(table,columns=cols,show='headings')
+        for c in cols: tree.heading(c,text=c); tree.column(c,width=90,minwidth=55,anchor='center')
+        scroll=ttk.Scrollbar(table,orient='vertical',command=tree.yview); tree.configure(yscrollcommand=scroll.set); scroll.pack(side='right',fill='y'); tree.pack(fill='both',expand=True)
+        for row in reps: tree.insert('','end',values=[row.get(k) or 'N/A' for k in keys])
+        ttk.Label(detail,text=f'{len(reps)} scored rows. Incomplete and aborted attempts are reported in the session totals. '+('CSV unavailable: '+re if re else ''),wraplength=750).pack(anchor='w')
+        ttk.Label(outer,text='Experimental heuristic, not a clinical assessment. Tracking validity is not angle accuracy.',wraplength=750).pack(anchor='w',pady=4)
+
     def launch(self):
         if self.worker and self.worker.is_alive(): return
         v={k:x.get().strip() for k,x in self.vars.items()}
